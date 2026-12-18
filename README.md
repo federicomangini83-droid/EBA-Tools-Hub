@@ -8,6 +8,9 @@ Single GitHub Pages repository for EBA and regulatory data tools.
 - EBA CSV Merger
 - DPM 2.0 Taxonomy Extractor
 
+The Flat Data Model Creator also has a locally buildable Windows desktop installer.
+See [`tools/flat-data-model/desktop/README.md`](tools/flat-data-model/desktop/README.md).
+
 ## URLs
 
 - Hub: https://federicomangini83-droid.github.io/EBA-Tools-Hub/
