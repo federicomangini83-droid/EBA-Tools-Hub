@@ -1,0 +1,56 @@
+name: Flat Data Model Desktop Release
+
+on:
+  push:
+    tags:
+      - "flat-data-model-v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: windows-2022
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          architecture: x64
+
+      - name: Build and verify installer
+        shell: pwsh
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^flat-data-model-v(?<version>\d+\.\d+\.\d+)$') {
+            throw "Unexpected release tag: $env:RELEASE_TAG"
+          }
+          $version = $Matches.version
+          .\tools\flat-data-model\desktop\build.ps1 -Version $version
+          if ($LASTEXITCODE -ne 0) { throw "The installer build failed." }
+
+      - name: Create draft GitHub release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          $version = $env:RELEASE_TAG.Substring("flat-data-model-v".Length)
+          $dist = ".\tools\flat-data-model\desktop\dist"
+          $assets = @(
+            "$dist\FlatDataModelCreator-$version-windows-x64-Setup.exe",
+            "$dist\FlatDataModelCreator-$version-windows-x64-Setup.exe.sha256",
+            "$dist\FlatDataModelCreator-windows-x64-Setup.exe",
+            "$dist\FlatDataModelCreator-windows-x64-Setup.exe.sha256"
+          )
+          foreach ($asset in $assets) {
+            if (!(Test-Path -LiteralPath $asset)) { throw "Release asset is missing: $asset" }
+          }
+          gh release create $env:RELEASE_TAG @assets --draft `
+            --title "Flat Data Model Creator $version" `
+            --notes "Windows x64 installer, built and smoke-tested by GitHub Actions. The installer is not digitally signed."
+          if ($LASTEXITCODE -ne 0) { throw "Creating the draft release failed." }

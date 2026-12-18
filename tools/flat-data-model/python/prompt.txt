@@ -1,0 +1,9 @@
+Prompt equivalente per Copilot:
+
+Esegui il Flat Data Model Creator sul file Excel indicato usando il comando:
+
+python -m flat_data_model_processor --input "<percorso-del-file.xlsx>" --output "<percorso-output.zip>"
+
+Sostituisci i segnaposto con i percorsi forniti. Il comando produce uno ZIP con i CSV
+raw ed exploded. Non modificare il file Excel originale, non caricare file o risultati
+su GitHub o altri servizi e riporta il percorso dell'archivio generato insieme ai conteggi.

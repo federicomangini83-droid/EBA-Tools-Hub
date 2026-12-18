@@ -265,6 +265,21 @@ button:disabled {
     cursor: not-allowed;
 }
 
+.download-link {
+    display: inline-block;
+    background: var(--green);
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 6px;
+    font-size: 14px;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.download-link:hover {
+    background: var(--green-dark);
+}
+
 /* durante l'elaborazione il cursore segnala attesa, non blocco */
 button:disabled.busy {
     cursor: wait;

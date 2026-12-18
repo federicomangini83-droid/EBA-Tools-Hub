@@ -1,9 +1,11 @@
+import argparse
 import base64
 import csv
 import io
 import json
 import re
 import zipfile
+from pathlib import Path
 
 import openpyxl
 
@@ -368,6 +370,10 @@ def extract_records(path):
 
     for sheet_name in sheet_names:
         sheet = workbook[sheet_name]
+        row_style = sheet["A2"]._style
+        column_style = sheet["B1"]._style
+        row_color = rgb(sheet["A2"])
+        column_color = rgb(sheet["B1"])
 
         current_column = 1
         current_row = 1
@@ -382,7 +388,7 @@ def extract_records(path):
                     cell.value is not None
                     and (
                         cell._style == column_style
-                        or rgb(cell) == color
+                        or rgb(cell) == column_color
                     )
                 ):
                     current_column += 1
@@ -406,7 +412,7 @@ def extract_records(path):
                     cell.value is not None
                     and (
                         cell._style == row_style
-                        or rgb(cell) == color
+                        or rgb(cell) == row_color
                     )
                 ):
                     current_row += 1
@@ -494,3 +500,34 @@ def process_workbook(path, base_name="mapping", preview_rows=200):
         },
         ensure_ascii=False,
     )
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Convert an Excel flat data model into a ZIP containing raw and exploded CSV files."
+    )
+    parser.add_argument("--input", required=True, type=Path, help="Source .xlsx workbook.")
+    parser.add_argument("--output", required=True, type=Path, help="Destination .zip archive.")
+    args = parser.parse_args(argv)
+
+    if not args.input.is_file():
+        parser.error(f"Input workbook not found: {args.input}")
+    if args.output.suffix.lower() != ".zip":
+        parser.error("Output file must have a .zip extension.")
+
+    result = json.loads(process_workbook(args.input, args.output.stem))
+    if not result["count"]:
+        parser.error("No valid records were found in the workbook.")
+
+    archive = base64.b64decode(result["zip_base64"], validate=True)
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_bytes(archive)
+    print(
+        f"Created {args.output}: {result['count']} raw records, "
+        f"{result['count_exploded']} exploded records."
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
